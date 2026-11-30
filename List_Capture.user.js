@@ -4,9 +4,7 @@
 // @version        0.1
 // @description        ページ上の「li要素」のリスト表を CSVファイル化する 「Shift+左Click」
 // @author        Ameba Blog User
-// @match        https://blog.ameba.jp/ucs/entry/srventryupdate*
 // @match        https://*/*
-// @icon        https://www.google.com/s2/favicons?sz=64&domain=ameblo.jp
 // @grant        none
 // @updateURL        https://github.com/personwritep/List_Capture/raw/main/List_Capture.user.js
 // @downloadURL        https://github.com/personwritep/List_Capture/raw/main/List_Capture.user.js
