@@ -27,9 +27,7 @@ function env(){
         '.get_ul, .cap_close { font: normal 16px/22px Meiryo; '+
         'padding: 3px 6px 1px; margin: 0 8px; border: 1px solid #666; '+
         'border-radius: 3px; background: #fff; cursor: pointer; } '+
-
         '.select_ul { outline: 4px solid red; outline-offset: -2px; } '+
-
         '</style></div>';
 
     if(!document.querySelector('#cap_panel')){
@@ -88,7 +86,7 @@ function panel_action(list){
             document.querySelector('.select_ul')?.classList.remove('select_ul');
         }}
 
-} // get_list()
+} // panel_action()
 
 
 
