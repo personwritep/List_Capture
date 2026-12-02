@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        List Capture
 // @namespace        http://tampermonkey.net/
-// @version        0.1
+// @version        0.2
 // @description        ページ上の「li要素」のリスト表を CSVファイル化する 「Shift+左Click」
 // @author        Ameba Blog User
 // @match        https://*/*
@@ -19,11 +19,11 @@ function env(){
         '<button class="get_ul">CSVファイルに保存</button>'+
         '<button class="cap_close">✖</button>'+
         '<style>'+
-        '#cap_panel { position: fixed; top: 80px; left: 50%; z-index: 100; '+
-        'padding: 10px 20px; border: 1px solid #aaa; background: #e6f3f7; '+
-        'display: none; } '+
+        '#cap_panel { position: absolute; top: 0; left: 0; z-index: 100; width: 200px; '+
+        'padding: 4px 8px; border: 1px solid #aaa; background: #e6f3f7; '+
+        'justify-content: space-between; display: none; } '+
         '.get_ul, .cap_close { font: normal 16px/22px Meiryo; '+
-        'padding: 3px 6px 1px; margin: 0 8px; border: 1px solid #666; '+
+        'padding: 3px 6px 1px; border: 1px solid #666; '+
         'border-radius: 3px; background: #fff; cursor: pointer; } '+
         '.select_ul { outline: 4px solid red; outline-offset: -2px; } '+
         '</style></div>';
@@ -60,8 +60,13 @@ function catch_key(){
             document.querySelector('.select_ul')?.classList.remove('select_ul');
             list.classList.add('select_ul');
 
-            document.querySelector('#cap_panel')?.style.setProperty('display', 'block');
-            panel_action(list); }
+            let cap_panel=document.querySelector('#cap_panel');
+            if(cap_panel){
+                cap_panel.style.left=event.pageX+"px";
+                cap_panel.style.top=(event.pageY- 50)+"px";
+                cap_panel.style.display='flex';
+
+                panel_action(list); }}
 
     } // catch_list()
 
@@ -78,10 +83,13 @@ function panel_action(list){
 
 
     let cap_close=document.querySelector('.cap_close');
-    if(cap_close){
+    let cap_panel=document.querySelector('#cap_panel');
+    let select_ul=document.querySelector('.select_ul');
+    if(cap_close && cap_panel){
         cap_close.onclick=()=>{
-            document.querySelector('#cap_panel')?.style.setProperty('display', 'none');
-            document.querySelector('.select_ul')?.classList.remove('select_ul');
+            cap_panel.style.display='none';
+            if(select_ul){
+                select_ul.classList.remove('select_ul'); }
         }}
 
 } // panel_action()
