@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        List Capture
 // @namespace        http://tampermonkey.net/
-// @version        0.2
+// @version        0.3
 // @description        ページ上の「li要素」のリスト表を CSVファイル化する 「Shift+左Click」
 // @author        Ameba Blog User
 // @match        https://*/*
@@ -11,18 +11,21 @@
 // ==/UserScript==
 
 
+let depth=0; // 列データの取得モード
+
 env();
 
 function env(){
     let panel=
         '<div id="cap_panel">'+
-        '<button class="get_ul">CSVファイルに保存</button>'+
+        '<button class="get_ul">CSVに保存</button>'+
+        '<button class="select_depth">S</button>'+
         '<button class="cap_close">✖</button>'+
         '<style>'+
-        '#cap_panel { position: absolute; top: 0; left: 0; z-index: 100; width: 200px; '+
+        '#cap_panel { position: absolute; top: 0; left: 0; z-index: 100; width: 156px; '+
         'padding: 4px 8px; border: 1px solid #aaa; background: #e6f3f7; '+
         'justify-content: space-between; display: none; } '+
-        '.get_ul, .cap_close { font: normal 16px/22px Meiryo; '+
+        '.get_ul, .select_depth, .cap_close { font: normal 16px/22px Meiryo; '+
         'padding: 3px 6px 1px; border: 1px solid #666; '+
         'border-radius: 3px; background: #fff; cursor: pointer; } '+
         '.select_ul { outline: 4px solid red; outline-offset: -2px; } '+
@@ -75,11 +78,29 @@ function catch_key(){
 
 
 function panel_action(list){
+    let select_depth=document.querySelector('.select_depth');
+    if(select_depth){
+        if(depth==0){
+            select_depth.textContent='S'; }
+        else{
+            select_depth.textContent='D'; }
+
+        select_depth.onclick=()=>{
+            if(depth==0){
+                depth=1;
+                select_depth.textContent='D'; }
+            else{
+                depth=0;
+                select_depth.textContent='S'; }}}
+
+
     let get_ul=document.querySelector('.get_ul');
     if(get_ul){
         get_ul.onclick=()=>{
-            get_list(list);
-        }}
+            if(depth==0){
+                get_list0(list); }
+            else{
+                get_list1(list); }}}
 
 
     let cap_close=document.querySelector('.cap_close');
@@ -89,14 +110,13 @@ function panel_action(list){
         cap_close.onclick=()=>{
             cap_panel.style.display='none';
             if(select_ul){
-                select_ul.classList.remove('select_ul'); }
-        }}
+                select_ul.classList.remove('select_ul'); }}}
 
 } // panel_action()
 
 
 
-function get_list(list){
+function get_list0(list){
     let items=[...list.children]; // liの配列
 
     let rows=items.map((item)=>{ // mapで配列（各行）を作る
@@ -124,4 +144,42 @@ function get_list(list){
     a.download='list_export.csv';
     a.click();
 
-} //get_list()
+} //get_list0()
+
+
+
+function get_list1(list){ // li の中の複数要素 を「別々の列（A列, B列...）」として出力
+    let items=[...list.children]; // li要素の配列
+
+    let rows=items.map((item)=>{ // mapで配列（各行）を作る
+        let col_items=[...item.children]; // li直下の子要素を配列化（span, p, div などを取得）
+
+        let cols=Array.from(col_items).map(col=>{ // mapで配列（各列）を作る
+            let elems=[...col.children]; // col直下の子要素を配列化（span, p, div などを取得）
+
+            let cols_inner=Array.from(elems).map(elems_in=>{
+
+                let cleanText=elems_in.textContent
+                .replace(/\s+/g, ' ') // 改行・連続空白をスペース1つに
+                .replace(/(\d),(\d)/g, '$1$2') // 数字に挟まれたカンマ（1,000 など）を削除
+                .trim()
+                .replace(/"/g, '""');
+
+                return `${cleanText}`;
+            });
+
+            return cols_inner.join(',');
+        });
+
+        return cols.join(',');
+    });
+
+
+    let csv='\uFEFF' + rows.join('\n'); // 変換後の rows を使ってCSVを作成
+    let blob=new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    let a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='list_export.csv';
+    a.click();
+
+} //get_list1()
