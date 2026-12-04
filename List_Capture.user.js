@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        List Capture
 // @namespace        http://tampermonkey.net/
-// @version        0.3
+// @version        0.4
 // @description        ページ上の「li要素」のリスト表を CSVファイル化する 「Shift+左Click」
 // @author        Ameba Blog User
 // @match        https://*/*
@@ -82,13 +82,19 @@ function panel_action(list){
     if(select_depth){
         if(depth==0){
             select_depth.textContent='S'; }
-        else{
+        else if(depth==1){
             select_depth.textContent='D'; }
+        else{
+            select_depth.textContent='E'; }
+
 
         select_depth.onclick=()=>{
             if(depth==0){
                 depth=1;
                 select_depth.textContent='D'; }
+            else if(depth==1){
+                depth=2;
+                select_depth.textContent='E'; }
             else{
                 depth=0;
                 select_depth.textContent='S'; }}}
@@ -99,8 +105,10 @@ function panel_action(list){
         get_ul.onclick=()=>{
             if(depth==0){
                 get_list0(list); }
-            else{
-                get_list1(list); }}}
+            else if(depth==1){
+                get_list1(list); }
+            else if(depth==2){
+                get_list2(list); }}}
 
 
     let cap_close=document.querySelector('.cap_close');
@@ -130,7 +138,10 @@ function get_list0(list){
             .trim()
             .replace(/"/g, '""');
 
-            return `${cleanText}`;
+            if(cleanText.includes(',')){
+                return `"${cleanText}"`; }
+            else{
+                return `${cleanText}`; }
         });
 
         return content_item.join(',');
@@ -183,3 +194,48 @@ function get_list1(list){ // li の中の複数要素 を「別々の列（A列,
     a.click();
 
 } //get_list1()
+
+
+
+
+function get_list2(list){
+    let extractTexts=(element)=>{ // 要素を掘り下げてテキストの配列を返す再帰関数
+        if(element.tagName==='A'){ // aタグならその子要素を展開
+            return [...element.children].flatMap(child=>extractTexts(child)); }
+
+        if(element.children.length===0){ // 子要素を持たない末端要素の場合
+            let cleanText=element.textContent
+            .replace(/\s+/g, ' ') // 改行・連続空白をスペース1つに
+            .replace(/(\d),(\d)/g, '$1$2') // 数字に挟まれたカンマを削除
+            .trim()
+            .replace(/"/g, '""');
+
+            if(cleanText===''){ // 文字が空（<img>,<br>など）なら、空配列を返して列を作らない
+                return []; }
+            if(cleanText.includes(',')){
+                return [`"${cleanText}"`]; }
+            else{
+                return [cleanText]; }
+        }
+
+        // 子要素を持つ場合は、更に下階層へ掘り下げる
+        return [...element.children].flatMap(child=>extractTexts(child));
+    };
+
+    let items=[...list.children]; // li要素の配列
+
+    let rows=items.map(item=>{
+        let cols=[...item.children].flatMap(col=>extractTexts(col));
+        return cols.join(',');
+    });
+
+
+    let csv='\uFEFF' + rows.join('\n');
+    let blob=new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    let a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='list_export.csv';
+    a.click();
+
+} //get_list2()
+
